@@ -484,8 +484,14 @@ window.FlutterReaderAPI = {
       let file;
       let fileName = filePath.split('/').pop() || 'unknown';
 
+      // Stream through the host server first, as loadBook does: the bridge
+      // sends the bytes as a JSON number array (several times the file
+      // size), which ran phones out of memory (OutOfMemoryError in
+      // JavaScriptBridgeInterface, Play vitals).
+      file = await this._fetchFileThroughHost(filePath, fileName);
+
       // Use Flutter bridge to read file
-      if (window.flutter_inappwebview) {
+      if (!file && window.flutter_inappwebview) {
         try {
           const fileData = await window.flutter_inappwebview.callHandler('readBookFile', filePath);
           if (fileData && fileData.content) {
